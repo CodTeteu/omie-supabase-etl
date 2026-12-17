@@ -52,6 +52,16 @@ class Classificar(unittest.TestCase):
         esperas = [omie_api.classificar(500, "Erro interno", t)[1] for t in range(4)]
         self.assertEqual(esperas, [5, 10, 20, 40])
 
+    def test_metodo_ocupado_por_outro_sistema_espera_mais_a_cada_tentativa(self):
+        # O ETL do data lake usa as mesmas chaves desde 16/12/2026, e o Omie segura o metodo por minutos.
+        ocupado = ("ERROR: Já existe uma requisição desse método sendo executada e você pode "
+                   "tentar novamente em alguns instantes. (1)")
+        respostas = [omie_api.classificar(500, ocupado, t) for t in range(3)]
+        self.assertEqual(respostas, [(omie_api.AGUARDAR, 120), (omie_api.AGUARDAR, 180), (omie_api.AGUARDAR, 240)])
+
+    def test_consumo_redundante_sem_tempo_pedido_espera_um_minuto(self):
+        self.assertEqual(omie_api.classificar(500, "Consumo redundante detectado.", 2), (omie_api.AGUARDAR, 60))
+
 
 class TotalInformado(unittest.TestCase):
     def test_nome_do_campo_muda_conforme_a_api(self):

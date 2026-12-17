@@ -127,6 +127,12 @@ método bloqueiam a chave por 30 minutos, então os scripts **não insistem** em
 permanente (chave suspensa, bloqueio 425), esperam o tempo que o Omie pede quando ele
 manda aguardar, e repetem instabilidades com espera crescente (5, 10, 20, 40 s).
 
+**Método ocupado (desde 17/12/2026):**
+- **A mensagem:** "Já existe uma requisição desse método sendo executada" quer dizer que outro sistema com as mesmas chaves está usando o método.
+- **Quem é:** desde 16/12/2026, o ETL do data lake (`omie-datalake-etl`) consulta o Omie a cada 5 minutos com as mesmas chaves.
+- **Por que demora:** o Omie segura o método por minutos depois de cada consulta, e a conta corrente por mais de 3.
+- **O que os scripts fazem:** esperam 2, 3 e 4 minutos nas tentativas 1, 2 e 3, sem tentativa a mais. Com 60 s fixos, a conta corrente desistia nos ciclos das 15h e 22h de 16/12.
+
 ## Secrets
 
 Em *Settings → Secrets and variables → Actions*:

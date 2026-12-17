@@ -22,6 +22,8 @@ VAZIO = "vazio"              # sem registros: tratar como sucesso com zero itens
 AGUARDAR = "aguardar"        # o Omie mandou esperar
 TRANSITORIO = "transitorio"  # instabilidade: repetir com espera crescente
 
+ESPERA_OCUPADO = 60  # metodo ocupado por outro sistema: espera 120, 180 e 240 s nas tentativas 1, 2 e 3
+
 
 class ErroPermanente(Exception):
     """Erro do Omie que nao adianta repetir agora (chave suspensa, bloqueio 425)."""
@@ -48,7 +50,14 @@ def classificar(status, texto, tentativa=0):
     pedido = re.search(r"aguarde\s+(\d+)\s*segundo", t)
     if pedido:
         return AGUARDAR, int(pedido.group(1)) + 1
-    if "redundant" in t or "consumo redundante" in t or "consumo indevido" in t or "existe uma requisi" in t:
+    if "existe uma requisi" in t:
+        # "Ja existe uma requisicao desse metodo sendo executada": outro sistema com as mesmas chaves esta
+        # usando o metodo. Desde 16/12/2026 o ETL do data lake (omie-datalake-etl) consulta o Omie a cada
+        # 5 minutos, e o Omie segura o metodo por minutos depois de cada consulta (a conta corrente, mais de
+        # 3). Com 60 s fixos, a conta corrente desistia (15h e 22h de 16/12). Espera crescente, sem
+        # tentativa a mais: 10 respostas com erro seguidas bloqueiam o metodo por 30 minutos.
+        return AGUARDAR, ESPERA_OCUPADO * (tentativa + 2)
+    if "redundant" in t or "consumo redundante" in t or "consumo indevido" in t:
         return AGUARDAR, 60
 
     return TRANSITORIO, espera_transitoria(tentativa)
